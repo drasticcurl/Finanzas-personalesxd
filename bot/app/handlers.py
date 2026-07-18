@@ -89,7 +89,7 @@ async def cb_link(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
     await query.answer()
     user_key = query.data.split(":", 1)[1]
-    user = await api.link_chat(query.effective_chat.id, user_key)
+    user = await api.link_chat(update.effective_chat.id, user_key)
     if user:
         await query.edit_message_text(
             f"✅ Listo, quedaste vinculado como <b>{user['display_name']}</b>.",
@@ -235,7 +235,7 @@ async def cb_tx(update: Update, context: ContextTypes.DEFAULT_TYPE):
         return await query.edit_message_text("La operación expiró. Cargala de nuevo.")
 
     account_id = int(parts[2])
-    user = await api.resolve_chat(query.effective_chat.id)
+    user = await api.resolve_chat(update.effective_chat.id)
     if user is None:
         return await query.edit_message_text("Vinculá el chat primero con /vincular.")
 
@@ -265,7 +265,7 @@ async def cb_recurring(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
     await query.answer()
     _, action, item_id = query.data.split(":")
-    user = await api.resolve_chat(query.effective_chat.id)
+    user = await api.resolve_chat(update.effective_chat.id)
     user_key = user["key"] if user else None
 
     res = await api.resolve_recurring(action, int(item_id), user_key)
@@ -342,7 +342,7 @@ async def struct_category(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await query.answer()
     cat_id = int(query.data.split(":")[1])
     struct = context.user_data.get("struct", {})
-    user = await api.resolve_chat(query.effective_chat.id)
+    user = await api.resolve_chat(update.effective_chat.id)
     payload = {
         "user_key": user["key"],
         "type": struct["type"],

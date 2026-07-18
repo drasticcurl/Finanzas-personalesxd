@@ -15,9 +15,11 @@ class ApiClient:
 
     async def _request(self, method: str, path: str, **kwargs) -> httpx.Response | None:
         url = f"{self.base}{path}"
+        # Fusiona los headers internos con los extra que venga en kwargs (ej. X-User-Key).
+        headers = {**self.headers, **kwargs.pop("headers", {})}
         try:
             async with httpx.AsyncClient(timeout=15) as client:
-                resp = await client.request(method, url, headers=self.headers, **kwargs)
+                resp = await client.request(method, url, headers=headers, **kwargs)
                 return resp
         except httpx.HTTPError as exc:
             logger.error("Error de red hacia backend %s: %s", url, exc)
@@ -80,11 +82,9 @@ class ApiClient:
 
     # ---- Recurrentes ----
     async def resolve_recurring(self, action: str, item_id: int, user_key: str | None) -> dict | None:
-        headers = {}
-        if user_key:
-            headers["X-User-Key"] = user_key
+        headers = {"X-User-Key": user_key} if user_key else {}
         resp = await self._request(
-            "POST", f"/api/recurring/occurrences/{item_id}/{action}", headers={**self.headers, **headers}
+            "POST", f"/api/recurring/occurrences/{item_id}/{action}", headers=headers
         )
         return resp.json() if resp and resp.status_code == 200 else None
 
