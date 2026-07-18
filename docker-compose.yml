@@ -1,0 +1,107 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    # Ajuste de memoria para VPS de 4 GB
+    command: ["postgres", "-c", "shared_buffers=128MB", "-c", "max_connections=40"]
+    mem_limit: 512m
+
+  backend:
+    build:
+      context: ./backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+      SITE_ACCESS_PIN: ${SITE_ACCESS_PIN}
+      JWT_SECRET: ${JWT_SECRET}
+      SESSION_DAYS: ${SESSION_DAYS}
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN}
+      USER_1_NAME: ${USER_1_NAME}
+      USER_2_NAME: ${USER_2_NAME}
+      TIMEZONE: ${TIMEZONE}
+      CURRENCY: ${CURRENCY}
+      RECURRING_CHECK_CRON: ${RECURRING_CHECK_CRON}
+      SUMMARY_WEEKLY_CRON: ${SUMMARY_WEEKLY_CRON}
+      SUMMARY_MONTHLY_CRON: ${SUMMARY_MONTHLY_CRON}
+    mem_limit: 640m
+
+  bot:
+    build:
+      context: ./bot
+    restart: unless-stopped
+    depends_on:
+      - backend
+    environment:
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN}
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+      OPENAI_MODEL: ${OPENAI_MODEL}
+      OPENAI_ENABLED: ${OPENAI_ENABLED}
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY}
+      BACKEND_BASE_URL: ${BACKEND_BASE_URL}
+      TIMEZONE: ${TIMEZONE}
+      CURRENCY: ${CURRENCY}
+    mem_limit: 512m
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL}
+    restart: unless-stopped
+    mem_limit: 128m
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - backend
+      - frontend
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DUCKDNS_DOMAIN: ${DUCKDNS_DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    mem_limit: 128m
+
+  backup:
+    build:
+      context: ./deploy/backup
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      PGHOST: db
+      BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS}
+      BACKUP_CRON: ${BACKUP_CRON}
+    volumes:
+      - ./backups:/backups
+    mem_limit: 128m
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:

@@ -1,0 +1,19 @@
+# Caddy — reverse proxy con HTTPS automático para Finanzas del Hogar.
+# El dominio se inyecta por variable de entorno DUCKDNS_DOMAIN.
+
+{$DUCKDNS_DOMAIN} {
+	encode gzip
+
+	# Email para el registro ACME / Let's Encrypt
+	tls {$ACME_EMAIL}
+
+	# API -> backend FastAPI
+	handle /api/* {
+		reverse_proxy backend:8000
+	}
+
+	# Resto -> SPA React (nginx). El fallback a index.html lo maneja nginx.
+	handle {
+		reverse_proxy frontend:80
+	}
+}
