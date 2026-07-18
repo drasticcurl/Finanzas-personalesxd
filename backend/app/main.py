@@ -39,12 +39,13 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# CORS: en producción todo pasa por Caddy (mismo origen). Se deja abierto para
-# desarrollo local; ajustar allow_origins si se sirve el frontend por separado.
+# CORS: en producción todo pasa por Caddy (mismo origen). La autenticación va por
+# headers (no cookies), por eso allow_credentials=False y podemos usar "*" de forma
+# válida. Ajustar allow_origins si algún día se sirve el frontend en otro dominio.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
-    allow_credentials=True,
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )

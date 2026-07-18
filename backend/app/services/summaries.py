@@ -3,7 +3,6 @@ import logging
 from datetime import date, timedelta
 from decimal import Decimal
 
-from dateutil.relativedelta import relativedelta
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -55,8 +54,7 @@ def build_weekly_summary(db: Session, ref: date | None = None) -> str:
 
 def build_monthly_summary(db: Session, ref: date | None = None) -> str:
     ref = ref or today()
-    prev_month = ref.replace(day=1) - relativedelta(months=0)
-    # Mes anterior
+    # Último día del mes anterior -> nos da el mes anterior completo.
     prev = ref.replace(day=1) - timedelta(days=1)
     start, end = month_bounds(prev)
     gasto, ingreso = _range_totals(db, start, end)
