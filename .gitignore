@@ -1,0 +1,32 @@
+# Env / secretos
+.env
+*.env
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+
+# Node / frontend
+node_modules/
+dist/
+.vite/
+*.local
+
+# Docker / datos
+backups/
+pgdata/
+caddy_data/
+caddy_config/
+
+# Editores / OS
+.DS_Store
+.idea/
+.vscode/
+*.log
